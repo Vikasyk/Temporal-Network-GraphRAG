@@ -1,0 +1,9 @@
+records: 100000
+window_seconds: 60
+history_windows: 3
+batch_size: 500
+repetitions: 3
+max_prefix_mib: 12
+betweenness_sources: 64
+seed: 17
+path_devices: 32

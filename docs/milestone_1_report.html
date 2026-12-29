@@ -1,0 +1,282 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LANL network graphs • Milestone 1</title><style>
+body{max-width:930px;margin:0 auto;padding:4rem 5vw;color:#182f43;background:#fff;
+font:17px/1.65 'Segoe UI',sans-serif} h1,h2{line-height:1.2;letter-spacing:-.025em}
+h1{font-size:clamp(2rem,5vw,3.15rem);border-top:6px solid #087e85;padding-top:1.4rem}
+h2{font-size:1.55rem;margin:2.5rem 0 .8rem;border-top:1px solid #d5e2e4;padding-top:1.3rem}
+a{color:#086c73;text-underline-offset:3px}table{border-collapse:collapse;width:100%;font-size:.93rem}
+th{background:#17344b;color:white}td,th{padding:.6rem .7rem;text-align:left}
+td{border-bottom:1px solid #d5e2e4}tr:nth-child(even){background:#f0f7f7}
+img{display:block;max-width:100%;height:auto;margin:auto}
+pre{padding:1.3rem;overflow-x:auto;background:#f0f7f7;font-size:.9rem;border-left:4px solid #087e85}
+@media print{body{padding:0;font-size:10.5pt}h2,h1{break-after:avoid}img{max-height:75vh}
+table,pre,img{break-inside:avoid}td,th{font-size:9pt}th{color:#182f43}a{color:inherit}}
+</style><main><h1>GraphRAG for contextual analysis of network traffic metadata</h1>
+<p><strong>Milestone 1 research report · T0 + 3 months · RVCE, Bengaluru · 29 December 2026</strong></p>
+<p><a href="../README.md">Reproduction guide</a> · <a href="milestone_checklist.md">Requirement checklist</a> · <a href="../PROGRESS.md">Execution history</a></p>
+<h2>1. Abstract</h2>
+<p>A prototype converted 100,000 real LANL flow reports into a directed graph of 4,699 endpoint identifiers. A second representation compressed the observations into 7,471 pair-minute edges while retaining a join to every source row. Neo4j and Memgraph returned identical answers on 24 queries checked against independent Pandas calculations. An aggregate selected for inspection resolved to 643 distinct source positions.</p>
+<p>The experiment establishes that a structured, time-indexed evidence graph is feasible on this machine. The sample spans only 1,659 seconds of start times. Most reported durations exceed that span. This limits interpretation of traffic volume and prevents conclusions about sustained behaviour, intrusion, community quality or future GraphRAG answer accuracy.</p>
+<h2>2. Introduction</h2>
+<p>A flow report links two endpoint identifiers and contains counters for both directions. A list of reports answers row-specific questions. Investigating which endpoints are related across reports also requires identity, time, direction and a way to check each claim. We preserve those attributes before introducing a language model.</p>
+<h2>3. Problem statement</h2>
+<p>The design question is whether an analyst can move between a network-wide aggregate and the records that support it, using structured fields directly. For instance, a high-volume pair might reflect many independent connections, multiple reports of one persistent connection or a combination. A useful system must expose the underlying records and distinguish what the evidence can establish.</p>
+<h2>4. Research objectives</h2>
+<ol>
+<li>Verify source semantics and define stable evidence keys.</li>
+<li>Preserve endpoint roles, counter directions and time in two graph resolutions.</li>
+<li>Validate direct, indirect, temporal and provenance queries independently.</li>
+<li>Measure preliminary resource and latency trade-offs under the same workload.</li>
+</ol>
+<h2>5. Milestone requirements and status</h2>
+<p>The supplied M1 scope calls for a literature survey, dataset identification and generation planning, available and derived metadata identification, plans for extraction and graph construction, and at least two candidate stores. The implementation adds a working proof of concept. The <a href="milestone_checklist.md">crosswalk</a> links each item to evidence. A separately issued official statement was announced but has not been received, so formal reconciliation is open.</p>
+<h2>6. Proposed architecture over 24 months</h2>
+<pre><code class="language-text">M1  Structured reports → quality checks → metadata → temporal graphs
+                                                        ↓
+    Reference answers ← paired Cypher queries ← two graph stores
+                                                        ↓
+M2  Controlled ingestion → approved enrichment → versioned updates
+                                                        ↓
+M3  Community algorithms → summaries → retrieval → grounded reasoning
+                                                        ↓
+M4  Agent integration → cluster evaluation against a single node
+</code></pre>
+<p>The <a href="architecture.md">architecture</a> separates the present evidence store from future model and streaming components. No vector index, embeddings, LLM, community pipeline, agent or external enrichment was used.</p>
+<h2>7. Literature survey</h2>
+<p>The <a href="../research/literature_survey.md">23-work review</a> starts with Edge et al., Lo et al. and Zhang et al. Global summarization studies evaluate broad coverage of text. Flow graph classifiers evaluate labels. Alert correlation combines contextual data and retrieval. The evidence unit here is a line of a structured release. Correctly retrieving its edges is a prerequisite for later evaluation of generated answers.</p>
+<h2>8. Research gaps</h2>
+<p>A candidate contribution is a joint evaluation of temporal freshness, exact evidence coverage and update cost for structured flows. Incremental retrieval and dynamic graphs have substantial prior work. The <a href="../research/research_gap.md">research questions</a> specify comparators and outcomes that would weaken each hypothesis. No superiority or novelty claim follows from this pilot.</p>
+<h2>9. Dataset selection</h2>
+<p><a href="https://csr.lanl.gov/data/2017/">LANL 2017</a> offers an operational network with de-identified endpoints and per-side counters. The <a href="../research/dataset_comparison.md">comparison</a> distinguishes this objective from scenario-labelled CIC-IDS2017, UNSW-NB15 and CTU-13. Only LANL supplied experimental records.</p>
+<p>After authorized access, the reader consumed 1,638,400 compressed bytes from netflow_day-02.bz2, whose reported archive size is 1,077,270,484 bytes. It retained the first 100,000 complete headerless lines, 7,450,774 bytes. The <a href="../outputs/statistics/dataset_manifest.json">manifest</a> binds the prefix to the source, checksum, timestamp and position convention. The full expanded file size remains unverified. Nine public example records were used only for debugging.</p>
+<h2>10. Dataset generation plan</h2>
+<p>Extend sampling to separated, complete windows from multiple authorized daily partitions. Retain acquisition order and document gaps. Separately, use an authorized lab with endpoint logs, an independent traffic collector and pseudonymized identities to quantify how stitching, sensor placement and timeouts change derived evidence. The <a href="dataset_generation_plan.md">plan</a> specifies chronology, privacy, storage and replay controls.</p>
+<h2>11. Preprocessing</h2>
+<pre><code class="language-text">Range-limited bzip2 reader → exact CSV prefix → checksum and line IDs
+                                                   ↓
+                                  eleven-field validation
+                                     ↙               ↘
+                         rejection log                typed Parquet
+                                                           ↓
+                                      EDA → feature tables → graph checks
+</code></pre>
+<p>The reader detected no header. It keeps source order and text values separately. The validator checks width, nonempty endpoints, port syntax, numeric ranges and time bounds. All 100,000 records passed. There were 95 additional rows identical to an earlier row on the eleven original fields. Their source positions differ. All remain available for analysis.</p>
+<h2>12. Exploratory results</h2>
+<table>
+<thead>
+<tr>
+  <th>Measure</th>
+  <th style="text-align:right">Observation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Distinct source / destination identifiers</td>
+  <td style="text-align:right">3,855 / 1,053</td>
+</tr>
+<tr>
+  <td>Union of endpoint identifiers</td>
+  <td style="text-align:right">4,699</td>
+</tr>
+<tr>
+  <td>Ordered pairs including loops</td>
+  <td style="text-align:right">5,646</td>
+</tr>
+<tr>
+  <td>Start coordinates</td>
+  <td style="text-align:right">118781–120440 s</td>
+</tr>
+<tr>
+  <td>Duration minimum / median / maximum</td>
+  <td style="text-align:right">0 / 536,643 / 7,655,151 s</td>
+</tr>
+<tr>
+  <td>Duration mean / sample SD</td>
+  <td style="text-align:right">1,362,065.87 / 1,861,388.50 s</td>
+</tr>
+<tr>
+  <td>Zero duration / zero total packets</td>
+  <td style="text-align:right">329 / 0</td>
+</tr>
+<tr>
+  <td>Sum of both byte counters</td>
+  <td style="text-align:right">94,126,859,365,798 B</td>
+</tr>
+<tr>
+  <td>Sum of both packet counters</td>
+  <td style="text-align:right">434,263,565,198 packets</td>
+</tr>
+</tbody>
+</table>
+<p>Protocol numbers 17, 6 and 1 account for 58,870, 37,151 and 3,979 records. The most common destination tokens were 443, Port41101 and 5060. Comp107130 was the reported source on 10,178 rows. Comp141988 was the destination on 20,879. These are counts of reports. LANL combines some service identities and infers direction using port heuristics.</p>
+<p><img src="../outputs/visualizations/protocol.png" alt="Distribution of recorded protocol numbers" /></p>
+<p><img src="../outputs/visualizations/frequency.png" alt="Flow starts in aligned minutes" /></p>
+<p>The last partial bin contains 56,630 rows. Of all reports, 98,863 last longer than the observed start-time span. A total of 92,757 rows belong to repeated start-time and five-tuple groups. The <a href="https://arxiv.org/pdf/1708.07518">LANL methods chapter, §2</a> describes periodic reporting of active flows. For example, lines 16961–16963 share endpoints and start 120029, with increasing durations and counters. Multiple interpretations remain possible. The sums cannot be treated as unique transfers or measured throughput during these 27 minutes and 39 seconds.</p>
+<p><img src="../outputs/visualizations/volume_pairs.png" alt="Recorded volume by ordered pair" /></p>
+<p>Further evidence includes <a href="../outputs/visualizations/duration.png">duration</a>, <a href="../outputs/visualizations/source.png">source</a>, <a href="../outputs/visualizations/destination.png">destination</a>, <a href="../outputs/visualizations/destination_port.png">destination ports</a>, <a href="../outputs/visualizations/source_port.png">source ports</a>, <a href="../outputs/visualizations/pairs.png">pair counts</a>, <a href="../outputs/visualizations/missing.png">missing fields</a>, <a href="../outputs/visualizations/traffic.png">volume over start time</a> and <a href="../outputs/statistics/eda_summary.json">statistics</a>.</p>
+<h2>13. Available metadata</h2>
+<table>
+<thead>
+<tr>
+  <th>Source fields</th>
+  <th>Representation</th>
+  <th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Time, Duration</td>
+  <td>integer seconds</td>
+  <td>Start coordinate and length</td>
+</tr>
+<tr>
+  <td>SrcDevice, DstDevice</td>
+  <td>exact strings</td>
+  <td>Endpoint keys</td>
+</tr>
+<tr>
+  <td>Protocol</td>
+  <td>integer</td>
+  <td>Grouping code</td>
+</tr>
+<tr>
+  <td>SrcPort, DstPort</td>
+  <td>strings</td>
+  <td>Preserve opaque values and leading zeros</td>
+</tr>
+<tr>
+  <td>SrcPackets, DstPackets</td>
+  <td>nonnegative integers</td>
+  <td>Directional packet counts</td>
+</tr>
+<tr>
+  <td>SrcBytes, DstBytes</td>
+  <td>nonnegative integers</td>
+  <td>Directional byte counts</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="data_dictionary.md">dictionary</a> supplies valid values, raw examples, missing rules and graph mappings. Row 1 reports zero source bytes and 1,042,329,018 destination bytes. Counting all bytes against the source as sender would invert the interpretation of this observation.</p>
+<h2>14. Derived metadata</h2>
+<p>For report i, Bᵢ = SrcBytesᵢ + DstBytesᵢ and Pᵢ = SrcPacketsᵢ + DstPacketsᵢ. The respective rates divide by duration in seconds. Mean packet size is Bᵢ/Pᵢ. Source-to-destination ratios divide each source counter by its counterpart. There are 329 undefined rates of each kind and 60,844 undefined ratios of each kind. No artificial zeros were introduced.</p>
+<p>The endpoint table accounts for both roles. The 1,627 self-loop reports count once each for device activity. The <a href="derived_metadata.md">complete formulas</a> cover ordered pairs, intervals and the graph projection. Global outgoing and incoming counts each equal 100,000. Sent and received sums each reconcile to the original recorded totals.</p>
+<h2>15. Metadata extraction pipeline</h2>
+<p>The raw, validated, derived flow, device, ordered pair, pair-window and temporal tables are <a href="../data/processed/">seven Parquet datasets</a>. The evidence key combines release, original filename and physical position. Validate the prefix checksum before following that key. The <a href="../outputs/statistics/feature_validation.json">feature checks</a> and <a href="../notebooks/">four notebooks</a> expose intermediate values for review.</p>
+<h2>16. Future references and enrichment</h2>
+<p>The <a href="future_enrichment_plan.md">future plan</a> describes separately versioned registries and approved lab inventories. Application would require namespace compatibility, an effective date and documented confidence. No outside service was used to infer a role, identity, protocol meaning or threat label from these records.</p>
+<h2>17. Domain-specific graph</h2>
+<pre><code class="language-text">(Device: SrcDevice) ── COMMUNICATES_WITH ──▶ (Device: DstDevice)
+                       FlowID and position
+                       Time, Duration, Protocol, ports
+                       Both directional counters and derived measures
+</code></pre>
+<p>The direct relation supports parallel observations in a single hop. An event-node alternative would make annotation easier but introduce another vertex for every report and double the number of links along a path. The <a href="knowledge_graph_schema.md">design record</a> discusses NetworkFlow, Protocol and TimeWindow entities and future extensions.</p>
+<p><img src="../outputs/graphs/network_visualization.png" alt="Small connected component with directed reports" /></p>
+<p><a href="../outputs/graphs/network_visualization.html">Interactive graph</a> · <a href="../outputs/graphs/device_centre.png">Device-centred view</a> · <a href="../outputs/graphs/high_activity.png">High-activity endpoints</a> · <a href="../outputs/graphs/weighted.png">Weighted links</a></p>
+<h2>18. Temporal construction</h2>
+<p>For width w = 60 seconds, the key is (source, destination, w × floor(Time / w)). A half-open bin includes its lower boundary. There are 29 observed bins and 27 interior bins. Deviations compare a value with the preceding three interior bins. The first and last bins cannot provide complete intervals. A first appearance is local to this sample.</p>
+<p>Queries compared [119580,119640) with [119640,119700). Counts changed from 1,432 to 1,330. The second interval contained 180 pairs absent from all earlier sampled starts. This does not show they were new to LANL. <a href="../outputs/graphs/snapshot_120300.png">Earlier snapshot</a> and <a href="../outputs/graphs/snapshot_120360.png">later snapshot</a> share positions for selected high-count links in two later interior bins.</p>
+<h2>19. Comparing graph resolutions</h2>
+<table>
+<thead>
+<tr>
+  <th>Measurement</th>
+  <th style="text-align:right">Flow multigraph</th>
+  <th style="text-align:right">Pair-minute multigraph</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Nodes</td>
+  <td style="text-align:right">4,699</td>
+  <td style="text-align:right">4,699</td>
+</tr>
+<tr>
+  <td>Directed edges</td>
+  <td style="text-align:right">100,000</td>
+  <td style="text-align:right">7,471</td>
+</tr>
+<tr>
+  <td>Build time, one run</td>
+  <td style="text-align:right">1.093 s</td>
+  <td style="text-align:right">0.178 s</td>
+</tr>
+<tr>
+  <td>Process RSS change</td>
+  <td style="text-align:right">93,536,256 B</td>
+  <td style="text-align:right">1,089,536 B</td>
+</tr>
+<tr>
+  <td>GraphML size</td>
+  <td style="text-align:right">74,477,926 B</td>
+  <td style="text-align:right">4,004,712 B</td>
+</tr>
+<tr>
+  <td>Median outgoing-byte query, 11 calls</td>
+  <td style="text-align:right">4.538 ms</td>
+  <td style="text-align:right">0.068 ms</td>
+</tr>
+<tr>
+  <td>Evidence</td>
+  <td style="text-align:right">Direct FlowID</td>
+  <td style="text-align:right">Ordered pair and window join</td>
+</tr>
+</tbody>
+</table>
+<p>Both queries returned 40,840,789,249 recorded bytes for outgoing reports of Comp107130. The second projection has 92.529% fewer edges. It requires the evidence table for partial windows and per-flow details. Build times exclude preprocessing, aggregation and serialization. RSS changes are sequential differences and can reflect allocator reuse. They cannot estimate independent peak memory. <a href="../outputs/statistics/graph_statistics.json">Measurement record</a> · <a href="../outputs/graphs/flow_graph.graphml">Flow GraphML</a> · <a href="../outputs/graphs/aggregated_graph.graphml">Aggregate GraphML</a></p>
+<p>The daily-prefix projection contains 140 weak components, the largest with 3,963 endpoints, and 4,629 strong components. Comp186884 has 2,301 distinct inbound arcs and the highest count-weighted PageRank, about 0.2973. Such concentration reflects this projection and sample. It carries no threat interpretation. <a href="../outputs/statistics/graph_metrics.csv">Device-level graph metrics</a> include betweenness estimated with 64 seeded sources.</p>
+<h2>20. Graph store identification</h2>
+<p>Both candidates passed a shared Bolt/Cypher workload. The <a href="../research/graph_store_comparison.md">store study</a> documents licences, hardware, version selection and resource accounting. The machine had Windows 11, eight logical CPUs and 7.79 GiB usable RAM. Docker Desktop was absent, so the actual runs used Ubuntu 26.04 on WSL2. Docker Compose was checked statically only.</p>
+<h2>21. Neo4j implementation</h2>
+<p>Neo4j Community 5.26.35 ran on Java 21 with loopback Bolt port 7687. A uniqueness constraint supplies an index for DeviceID. A single Python writer merged endpoint keys and created missing flow edges. A 512 MiB maximum heap and 128 MiB page cache limited resource use. Local data and transaction logs persist after shutdown.</p>
+<h2>22. Memgraph implementation</h2>
+<p>Memgraph 3.14.0 used port 7688, an explicit DeviceID index and uniqueness constraint, and the same driver and field layout. A preflight failure identified disabled edge properties. The measured run used a fresh directory with edge properties, snapshots and write-ahead logging enabled. Both databases use environment-supplied credentials. Each trial replayed all records three times without changing counts.</p>
+<h2>23. Query methodology and evidence</h2>
+<p>The <a href="../queries/neo4j/">Neo4j</a> and <a href="../queries/memgraph/">Memgraph</a> query sets cover five basic checks, six network summaries, five relationship questions, five temporal operations and three evidence lookups. The <a href="../src/evaluation/reference.py">reference implementation</a> independently groups rows, enumerates bounded distinct paths and computes history. All returned rows were compared in deterministic order before warm timings.</p>
+<p>For Comp071551 → Comp536273 in [120420,120480), query 24 recovered 643 flow identifiers. Query 23 retrieves record 84033 with all original fields and provenance. In a separate nine-device scope, query 16 found two simple three-hop sequences from Comp002915 to Comp010412. One goes through Comp306852 and Comp308057. These sequences establish adjacency only. Their events need not be chronological or part of a common transfer.</p>
+<p><a href="../outputs/statistics/query_results.json">Parameters and exact answers</a> · <a href="../outputs/statistics/query_validation.json">Validation record</a></p>
+<h2>24. Experimental methodology</h2>
+<p>The databases ran sequentially on the same host. Three fresh runs per engine loaded cumulative prefixes of 1,000, 10,000 and 100,000 in batches of 500. The measured total sums the three stages. On the primary run the client timed one validation pass and three warm passes over the 24 queries. Results include transfer to Python. No cache flush was attempted. The first observed pass cannot be called cold.</p>
+<h2>25. Experimental results</h2>
+<table>
+<thead>
+<tr>
+  <th>Engine</th>
+  <th style="text-align:right">Mean load ± sample SD</th>
+  <th style="text-align:right">Median load</th>
+  <th style="text-align:right">Median reports/s</th>
+  <th style="text-align:right">Median lookup</th>
+  <th style="text-align:right">Median count of flows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Neo4j</td>
+  <td style="text-align:right">41.76 ± 14.59 s</td>
+  <td style="text-align:right">35.74 s</td>
+  <td style="text-align:right">2,798</td>
+  <td style="text-align:right">4.26 ms</td>
+  <td style="text-align:right">3.95 ms</td>
+</tr>
+<tr>
+  <td>Memgraph</td>
+  <td style="text-align:right">24.11 ± 2.73 s</td>
+  <td style="text-align:right">24.48 s</td>
+  <td style="text-align:right">4,084</td>
+  <td style="text-align:right">2.51 ms</td>
+  <td style="text-align:right">12.30 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Memgraph had the lower median load time on this host. Neo4j counted all flow relationships faster. The third Neo4j load took 58.40 seconds compared with 31.14 in its first run. Three trials cannot establish how much of that variation is attributable to the engine. Retain both candidates for larger, randomized experiments.</p>
+<p><img src="../outputs/visualizations/graph_store_comparison.png" alt="Warm medians for the 24 checked queries" /></p>
+<p><a href="../outputs/benchmarks/ingestion_results.csv">Raw ingestion stages</a> · <a href="../outputs/benchmarks/query_latency.csv">Per-query observations</a> · <a href="../outputs/benchmarks/resource_usage.csv">Resource snapshots</a> · <a href="../outputs/benchmarks/benchmark_summary.json">Summary statistics</a></p>
+<h2>26. Testing and reproducibility</h2>
+<p>The <a href="../outputs/statistics/test_results.txt">executed test record</a> contains 22 passing offline checks and one passing live integration test per engine, run separately. Checks cover compressed boundaries, malformed rows, stable IDs, denominator rules, direction, loops, historical windows, both serialized graphs, database replay and all 24 answers. Small constructed rows appear only in unit tests. All four notebooks executed with recorded outputs.</p>
+<p>To reproduce the analysis, select the Python 3.12 environment, verify the manifest and run preprocessing, EDA, derived features, graph construction and visualization. Start one store at a time for loading, queries and integration tests. Then compare both results. The <a href="../README.md">PowerShell guide</a> gives exact commands and environment setup.</p>
+<h2>27. Limitations</h2>
+<p>The sample is contiguous and heavily concentrated near its endpoint. It cannot support hourly or daily seasonality, broad community conclusions, future event prediction or security verdicts. The source omits a reliable report-availability timestamp. Counter history indexed by start time is retrospective. No online inference has been tested. Benchmark workload and order are fixed, server resources are spot readings, the writer assumes serialization, and container startup remains unverified. The official document cross-check is pending.</p>
+<h2>28. Milestone 2 plan</h2>
+<p>First establish a reporting-time contract and verify repeated-flow semantics against independent lab truth. Then expand chronological partitions, version the extraction rules and test checkpoint recovery and late updates against full rebuilds. Measure lag, throughput, memory and correctness on each store. Evaluate approved reference data separately and identify at least two language-model candidates for later work. Full retrieval and agent evaluation belong to subsequent milestones.</p>
+<h2>29. References</h2>
+<p>The <a href="../research/literature_survey.md">annotated literature survey</a> links each paper to a manuscript or publisher. The source release is <a href="https://csr.lanl.gov/data/2017/">LANL Unified Host and Network Dataset</a>, described by <a href="https://doi.org/10.1142/9781786345646_001">Turcotte, Kent and Hash</a>. Dataset documentation and product references are linked in the <a href="../research/dataset_comparison.md">dataset comparison</a> and <a href="../research/graph_store_comparison.md">graph store evaluation</a>. The user-supplied project brief and 17-slide project deck define the research context.</p>
+</main></html>

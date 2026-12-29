@@ -1,0 +1,3 @@
+store,os,cpu,threads,ram_bytes,python,client_rss,client_cpu_one_core_pct,local_live_data_bytes,process,server_rss_kib,server_lifetime_cpu_s
+neo4j,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",8,8367099904,3.12.10,245878784,11.288126467020971,541065286,java,769796,85
+memgraph,Windows-11-10.0.26300-SP0,"Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",8,8367099904,3.12.10,246439936,16.880987019080173,184962973,memgraph,137940,16

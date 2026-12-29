@@ -1,0 +1,17 @@
+numpy==2.0.2
+pandas==2.2.2
+matplotlib==3.9.2
+networkx==3.4.2
+pyarrow==20.0.0
+scipy==1.14.1
+psutil==7.0.0
+plotly==6.7.0
+neo4j==5.28.2
+PyYAML==6.0.2
+pytest==8.4.2
+pyvis==0.3.2
+jupyter==1.1.1
+notebook==7.6.6
+jupyterlab==4.6.7
+python-dotenv==1.1.1
+lxml==6.2.1

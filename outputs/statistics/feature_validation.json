@@ -1,0 +1,31 @@
+{
+  "nulls": {
+    "Time": 0,
+    "Duration": 0,
+    "SrcDevice": 0,
+    "DstDevice": 0,
+    "Protocol": 0,
+    "SrcPort": 0,
+    "DstPort": 0,
+    "SrcPackets": 0,
+    "DstPackets": 0,
+    "SrcBytes": 0,
+    "DstBytes": 0,
+    "SourceFile": 0,
+    "RecordPosition": 0,
+    "FlowID": 0,
+    "WindowStart": 0,
+    "TotalBytes": 0,
+    "TotalPackets": 0,
+    "BytesPerSecond": 329,
+    "PacketsPerSecond": 329,
+    "AveragePacketSize": 0,
+    "SourceDestinationByteRatio": 60844,
+    "SourceDestinationPacketRatio": 60844
+  },
+  "counters_reconciled": true,
+  "starts_with_repeated_tuple": 92757,
+  "durations_exceeding_span": 98863,
+  "interior_windows": 27,
+  "self_loops": 1627
+}

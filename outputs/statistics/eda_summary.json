@@ -1,0 +1,160 @@
+{
+  "quality": {
+    "rows": 100000,
+    "columns": 11,
+    "accepted": 100000,
+    "rejected": 0,
+    "potential_duplicates": 95,
+    "missing": {
+      "Time": 0,
+      "Duration": 0,
+      "SrcDevice": 0,
+      "DstDevice": 0,
+      "Protocol": 0,
+      "SrcPort": 0,
+      "DstPort": 0,
+      "SrcPackets": 0,
+      "DstPackets": 0,
+      "SrcBytes": 0,
+      "DstBytes": 0
+    },
+    "invalid": {
+      "Time": 0,
+      "Duration": 0,
+      "SrcDevice": 0,
+      "DstDevice": 0,
+      "Protocol": 0,
+      "SrcPort": 0,
+      "DstPort": 0,
+      "SrcPackets": 0,
+      "DstPackets": 0,
+      "SrcBytes": 0,
+      "DstBytes": 0
+    }
+  },
+  "types": {
+    "Time": "int64",
+    "Duration": "int64",
+    "SrcDevice": "object",
+    "DstDevice": "object",
+    "Protocol": "int64",
+    "SrcPort": "object",
+    "DstPort": "object",
+    "SrcPackets": "int64",
+    "DstPackets": "int64",
+    "SrcBytes": "int64",
+    "DstBytes": "int64",
+    "SourceFile": "object",
+    "RecordPosition": "int64",
+    "FlowID": "object",
+    "Bytes": "int64",
+    "Packets": "int64"
+  },
+  "distributions": {
+    "Time": {
+      "count": 100000.0,
+      "mean": 120282.41359,
+      "std": 261.829487568,
+      "min": 118781.0,
+      "25%": 120212.0,
+      "50%": 120427.0,
+      "75%": 120433.0,
+      "max": 120440.0
+    },
+    "Duration": {
+      "count": 100000.0,
+      "mean": 1362065.86778,
+      "std": 1861388.4993909958,
+      "min": 0.0,
+      "25%": 48829.75,
+      "50%": 536643.0,
+      "75%": 1917007.25,
+      "max": 7655151.0
+    },
+    "Protocol": {
+      "count": 100000.0,
+      "mean": 12.27675,
+      "std": 5.7297633232,
+      "min": 1.0,
+      "25%": 6.0,
+      "50%": 17.0,
+      "75%": 17.0,
+      "max": 17.0
+    },
+    "SrcPackets": {
+      "count": 100000.0,
+      "mean": 2138528.28452,
+      "std": 52511448.62768962,
+      "min": 0.0,
+      "25%": 3643.0,
+      "50%": 26172.0,
+      "75%": 107960.25,
+      "max": 2396174200.0
+    },
+    "DstPackets": {
+      "count": 100000.0,
+      "mean": 2204107.36746,
+      "std": 62335166.34965127,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 1720.25,
+      "max": 3201805425.0
+    },
+    "SrcBytes": {
+      "count": 100000.0,
+      "mean": 467395447.66755,
+      "std": 9821141282.920492,
+      "min": 0.0,
+      "25%": 503189.75,
+      "50%": 7946881.0,
+      "75%": 51851679.25,
+      "max": 419335297728.0
+    },
+    "DstBytes": {
+      "count": 100000.0,
+      "mean": 473873145.99043,
+      "std": 11265159128.981289,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 139063.0,
+      "max": 543412807048.0
+    },
+    "Bytes": {
+      "count": 100000.0,
+      "mean": 941268593.65798,
+      "std": 20071157402.823,
+      "min": 46.0,
+      "25%": 1050943.0,
+      "50%": 11495359.5,
+      "75%": 55354179.5,
+      "max": 962748104776.0
+    },
+    "Packets": {
+      "count": 100000.0,
+      "mean": 4342635.65198,
+      "std": 112806219.03060971,
+      "min": 1.0,
+      "25%": 6217.0,
+      "50%": 31498.0,
+      "75%": 124743.0,
+      "max": 5597979625.0
+    }
+  },
+  "zero_duration": 329,
+  "zero_packets": 0,
+  "unique_sources": 3855,
+  "unique_destinations": 1053,
+  "unique_devices": 4699,
+  "protocols": 3,
+  "total_bytes": 94126859365798,
+  "total_packets": 434263565198,
+  "start_range": [
+    118781,
+    120440
+  ],
+  "window_seconds": 60,
+  "hour": "Insufficient coverage for pattern analysis",
+  "day": "Insufficient coverage for pattern analysis"
+}

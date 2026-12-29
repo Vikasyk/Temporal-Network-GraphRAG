@@ -1,0 +1,2 @@
+MATCH (a:Device)-[r:COMMUNICATES_WITH]->(b:Device)
+WHERE r.FlowID=$id RETURN r.FlowID AS FlowID, r.Time AS Time, r.Duration AS Duration, r.SrcDevice AS SrcDevice, r.DstDevice AS DstDevice, r.Protocol AS Protocol, r.SrcPort AS SrcPort, r.DstPort AS DstPort, r.SrcPackets AS SrcPackets, r.DstPackets AS DstPackets, r.SrcBytes AS SrcBytes, r.DstBytes AS DstBytes, r.SourceFile AS SourceFile, r.RecordPosition AS RecordPosition

@@ -1,0 +1,10 @@
+Offline tests (python -m pytest -q -k "not test_live")
+......................                                                   [100%]
+22 passed, 2 deselected in 10.35s
+Live tests, separate sequential sessions (M1_LIVE=memgraph and neo4j respectively)
+python -m pytest tests/test_stores.py -k memgraph -q
+.                                                                        [100%]
+1 passed, 2 deselected in 7.04s
+python -m pytest tests/test_stores.py -k neo4j -q
+.                                                                        [100%]
+1 passed, 2 deselected in 8.70s

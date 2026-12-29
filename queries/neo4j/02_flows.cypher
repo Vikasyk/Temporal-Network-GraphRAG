@@ -1,0 +1,1 @@
+MATCH ()-[r:COMMUNICATES_WITH]->() RETURN count(r) AS n

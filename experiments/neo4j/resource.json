@@ -1,0 +1,14 @@
+{
+  "store": "neo4j",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+  "threads": 8,
+  "ram_bytes": 8367099904,
+  "python": "3.12.10",
+  "client_rss": 245878784,
+  "client_cpu_one_core_pct": 11.288126467020971,
+  "local_live_data_bytes": 541065286,
+  "process": "java",
+  "server_rss_kib": 769796,
+  "server_lifetime_cpu_s": 85
+}

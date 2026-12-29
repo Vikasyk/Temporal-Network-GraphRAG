@@ -1,0 +1,33 @@
+{
+  "rows": 100000,
+  "columns": 11,
+  "accepted": 100000,
+  "rejected": 0,
+  "potential_duplicates": 95,
+  "missing": {
+    "Time": 0,
+    "Duration": 0,
+    "SrcDevice": 0,
+    "DstDevice": 0,
+    "Protocol": 0,
+    "SrcPort": 0,
+    "DstPort": 0,
+    "SrcPackets": 0,
+    "DstPackets": 0,
+    "SrcBytes": 0,
+    "DstBytes": 0
+  },
+  "invalid": {
+    "Time": 0,
+    "Duration": 0,
+    "SrcDevice": 0,
+    "DstDevice": 0,
+    "Protocol": 0,
+    "SrcPort": 0,
+    "DstPort": 0,
+    "SrcPackets": 0,
+    "DstPackets": 0,
+    "SrcBytes": 0,
+    "DstBytes": 0
+  }
+}

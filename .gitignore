@@ -1,0 +1,13 @@
+.venv*/
+.env
+*.html
+data/
+outputs/
+experiments/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.log
+*.partial
+.runtime/
+*.pyc
