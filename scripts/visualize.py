@@ -1,3 +1,6 @@
+from base64 import b64encode
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -6,7 +9,7 @@ import numpy as np
 import pandas as pd
 from pyvis.network import Network
 
-from src.common import DATA, GRAPHS
+from src.common import DATA, GRAPHS, manifest
 from src.graph_construction.graphs import projection
 
 
@@ -36,6 +39,34 @@ def draw(g, title, name, centre=None, pos=None):
     plt.close(fig)
 
 
+def write_interactive(sub, centre, preview, destination, source):
+    """Embed both the static graph and a progressively enhanced offline PyVis view."""
+    net = Network(directed=True, cdn_resources="in_line")
+    positions = nx.circular_layout(sorted(set(sub) - {centre}), scale=240)
+    positions[centre] = (0, 0)
+    for node in sorted(sub):
+        x, y = positions[node]
+        ends = sub.degree(node, weight="FlowCount")
+        net.add_node(node, label=node, x=round(float(x)), y=-round(float(y)),
+                     size=23 if node == centre else 16,
+                     color="#dc682e" if node == centre else "#087e85",
+                     title=f"{ends:,} incident flow ends")
+    for i, (s, t, edge) in enumerate(sorted(sub.edges(data=True),
+                                            key=lambda item: (-item[2]["FlowCount"], item[:2]))):
+        count, volume = int(edge["FlowCount"]), int(edge["TotalBytes"])
+        net.add_edge(s, t, id=i, width=1.4 + 4 * np.log10(count),
+                     title=f"{s} → {t} · {count:,} flow {'report' if count == 1 else 'reports'} · {volume:,} recorded bytes",
+                     reports=count, volume=volume)
+    template = Path(__file__).with_name("network.html.j2").read_text(encoding="utf8")
+    html = net.templateEnv.from_string(template).render(
+        nodes=net.nodes, edges=net.edges, source=source,
+        reports=sum(e["reports"] for e in net.edges),
+        preview=b64encode(preview.read_bytes()).decode("ascii"))
+    # The bundled vis-network uses literal NEL characters in string literals.
+    # Escape them before any text tool can interpret them as line breaks.
+    destination.write_text(html.replace("\x85", r"\u0085"), encoding="utf8", newline="\n")
+
+
 def main():
     pairs = pd.read_parquet(DATA/"device_pair_metadata.parquet")
     a = pd.read_parquet(DATA/"aggregated_metadata.parquet")
@@ -51,14 +82,10 @@ def main():
     draw(projection(top),"Nine most frequent directed pairs","weighted")
     nodes = sorted(next(c for c in sorted(nx.weakly_connected_components(g), key=lambda c:(-len(c),min(c))) if 5<=len(c)<=14))
     sub = g.subgraph(nodes)
-    draw(sub,"One complete weakly connected component","network_visualization",max(sub,key=sub.degree))
-    net = Network(height="760px",width="100%",directed=True,cdn_resources="in_line",bgcolor="#f7fafc")
-    for n in sub:
-        net.add_node(n,label=n,title=f"{g.degree(n, weight='FlowCount')} incident flow ends",color="#13989a")
-    for s,t,edge in sub.edges(data=True):
-        count = edge["FlowCount"]
-        net.add_edge(s,t,width=1+np.log10(count),title=f"{count:,} records | {edge['TotalBytes']:,} recorded bytes")
-    (GRAPHS/"network_visualization.html").write_text(net.generate_html(notebook=False),encoding="utf8")
+    centre = max(nodes, key=sub.degree)
+    draw(sub,"One complete weakly connected component","network_visualization",centre)
+    write_interactive(sub, centre, GRAPHS/"network_visualization.png",
+                      GRAPHS/"network_visualization.html", manifest()["filename"])
     windows = sorted(a.WindowStart.unique())[1:-1]
     if len(windows)>=2:
         t,u = windows[-2:]

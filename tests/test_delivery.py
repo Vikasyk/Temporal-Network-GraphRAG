@@ -1,11 +1,33 @@
+import base64
 import json
 import re
 
 import nbformat
 import pandas as pd
 import yaml
+from lxml import html
 
-from src.common import ROOT, STAT, BENCH, manifest
+from src.common import ROOT, STAT, BENCH, GRAPHS, DATA, manifest
+
+
+def test_standalone_network_graph():
+    page = (GRAPHS / "network_visualization.html").read_text(encoding="utf8")
+    doc = html.fromstring(page)
+    assert not doc.xpath("//script[@src] | //link[@rel='stylesheet']")
+    image = doc.xpath("//img/@src")[0]
+    assert image.startswith("data:image/png;base64,")
+    assert base64.b64decode(image.split(",", 1)[1]) == (GRAPHS / "network_visualization.png").read_bytes()
+    # A Unicode line split previously corrupted two embedded vis-network string literals.
+    assert "\x85" not in page and page.count(r"\u0085") >= 2
+    script = doc.xpath("//script")[-1].text
+    nodes = json.loads(re.search(r"const nodes = (.+);", script)[1])
+    edges = json.loads(re.search(r"const edges = (.+);", script)[1])
+    ids = {n["id"] for n in nodes}
+    pairs = pd.read_parquet(DATA / "device_pair_metadata.parquet")
+    incident = pairs[pairs.SrcDevice.isin(ids) | pairs.DstDevice.isin(ids)]
+    assert ids and edges and ids == set(incident.SrcDevice) | set(incident.DstDevice)
+    assert sorted((e["from"], e["to"], e["reports"], e["volume"]) for e in edges) == sorted(
+        zip(incident.SrcDevice, incident.DstDevice, incident.FlowCount, incident.TotalBytes))
 
 
 def test_compose_contract():

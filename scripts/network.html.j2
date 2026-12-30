@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANL · Device communication graph</title>
+<style>
+{% include 'lib/vis-9.1.2/vis-network.css' %}
+* { box-sizing: border-box }
+body { margin: 0; background: #f4f8f9; color: #17354b; font: 15px/1.5 "Segoe UI",sans-serif }
+main { max-width: 1320px; margin: auto; padding: clamp(16px,3vw,40px) }
+header, .bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px }
+small { color: #08747a; font-weight: 650; letter-spacing: .06em }
+h1 { font-size: clamp(24px,3vw,34px); letter-spacing: -.035em; margin: 3px 0 }
+p { margin: 0; color: #50687a }
+.counts { font-variant-numeric: tabular-nums; font-weight: 600 }
+section { background: white; margin: 22px 0 12px; border: 1px solid #d6e3e7; border-radius: 14px; overflow: hidden }
+.bar { border-bottom: 1px solid #e0e9ec; padding: 12px 18px; font-size: 14px }
+button { font: inherit; font-weight: 600; background: white; border: 1px solid #aac4cb; border-radius: 6px; padding: 6px 12px; color: #086a71; cursor: pointer }
+button:hover { background: #effafa }
+.stage { position: relative; height: clamp(400px,67vh,780px) }
+#graph, img { width: 100%; height: 100%; position: absolute; inset: 0 }
+img { object-fit: contain; background: white }
+#graph { visibility: hidden }
+.ready #graph { visibility: visible }
+.ready img { display: none }
+.ready .controls { display: flex; gap: 6px }
+.controls { display: none }
+footer { font-size: 13px; color: #496477 }
+@media (max-width: 560px) { .stage { height: 98vw } .bar { font-size: 13px } }
+@media print { #graph, .ready .controls { display: none } .ready img { display: block } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <small>LANL 2017 &nbsp; / &nbsp; {{ source|e }}</small>
+      <h1>Device communication graph</h1>
+      <p>One weakly connected component from the sampled network.</p>
+    </div>
+    <div class="counts">{{ nodes|length }} devices &nbsp;·&nbsp; {{ edges|length }} directed links &nbsp;·&nbsp; {{ reports }} flow reports</div>
+  </header>
+  <section>
+    <div class="bar">
+      <span id="hint">Static graph preview</span>
+      <div class="controls">
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="plus" aria-label="Zoom in">+</button>
+        <button id="fit">Fit graph</button>
+      </div>
+    </div>
+    <div class="stage">
+      <img src="data:image/png;base64,{{ preview }}" alt="Directed component of {{ nodes|length }} LANL devices and {{ edges|length }} communication links">
+      <div id="graph" aria-label="Interactive network graph"></div>
+    </div>
+  </section>
+  <footer>Arrows point from reported source to destination. Thicker lines indicate more flow reports. The orange device has the most links in this component.</footer>
+</main>
+<script>{% include 'lib/vis-9.1.2/vis-network.min.js' %}
+</script>
+<script>
+const nodes = {{ nodes|tojson }};
+const edges = {{ edges|tojson }};
+const graph = document.getElementById('graph');
+const network = new vis.Network(graph, {nodes, edges}, {
+  physics: false,
+  layout: {improvedLayout: false},
+  nodes: {borderWidth: 0, font: {color: '#17354b', size: 15, face: 'Segoe UI', background: '#ffffff'}},
+  edges: {smooth: false, color: {color: '#6c91a4', highlight: '#d35f24', hover: '#087e85'},
+          arrows: {to: {enabled: true, scaleFactor: 0.65}}},
+  interaction: {hover: true, tooltipDelay: 100}
+});
+function fit() {
+  // Include the full labels in the bounds, even on narrow screens.
+  const boxes = nodes.map(node => network.getBoundingBox(node.id));
+  const left = Math.min(...boxes.map(b => b.left));
+  const right = Math.max(...boxes.map(b => b.right));
+  const top = Math.min(...boxes.map(b => b.top));
+  const bottom = Math.max(...boxes.map(b => b.bottom));
+  const scale = Math.min((graph.clientWidth - 36) / (right - left),
+                         (graph.clientHeight - 36) / (bottom - top));
+  if (scale > 0) network.moveTo({position: {x: (left + right)/2, y: (top + bottom)/2}, scale});
+}
+function zoom(factor) { network.moveTo({scale: network.getScale() * factor}); }
+document.getElementById('minus').onclick = () => zoom(0.8);
+document.getElementById('plus').onclick = () => zoom(1.25);
+document.getElementById('fit').onclick = fit;
+network.once('afterDrawing', () => {
+  if (graph.clientWidth && graph.clientHeight) {
+    document.body.classList.add('ready');
+    document.getElementById('hint').textContent = 'Hover for counts and bytes. Drag a device to move it.';
+    requestAnimationFrame(fit);
+  }
+});
+network.on('resize', () => requestAnimationFrame(fit));
+network.redraw();
+</script>
+</body>
+</html>

@@ -51,3 +51,7 @@ The local project contains the analysis, all measurements, notebooks, model diag
 ## 9 · GitHub handoff
 
 Prepared the M1 snapshot for the requested private repository, Vikasyk/Temporal-Network-GraphRAG. The snapshot includes the seven processed Parquet tables, both GraphML files, the HTML report and interactive graph, statistics, charts, tests and per-store experiments. Raw downloads, local database directories, private credentials and Python environments stay on the development machine. Verified that exporting the original text fields from Parquet reproduces the recorded CSV SHA-256.
+
+## 10 · Offline graph rendering fix
+
+Reproduced an empty network_visualization.html in Edge. A text cleanup had split two U+0085 characters inside a vis-network string literal. The generator now safely escapes those characters, removes external Bootstrap requests and embeds the static graph until the first successful interactive draw. The display covers one complete component with 13 devices, 12 links and 31 reports. Offline Edge checks passed at 1160 and 390 pixels with zoom and fit, and at 1024 pixels without JavaScript. A new regression test compares the embedded image and link counters with the study files. The follow-up offline suite passed 23 tests with the two live store cases deselected. Original benchmark and live test records are unchanged.
